@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skylyne - Animation Pipeline</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            400: '#818cf8', // Bluish Purple (Indigo)
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                            950: '#1e1b4b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Phosphor Icons for flat, 1.5px stroke minimalist icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- ImageTracer.js for Step 2: Raster to SVG Vectorization -->
+    <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* CSS Variables for seamless Light/Dark Mode mapping */
+        :root {
+            --bg-body: #f3f4f6;
+            --bg-panel: #ffffff;
+            --bg-header: #f9fafb;
+            --border-color: #e5e7eb;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --bg-canvas: #e5e7eb;
+            --checker-1: #e5e7eb;
+            --checker-2: transparent;
+            --shadow-color: rgba(0,0,0,0.05);
+        }
+        
+        .dark {
+            --bg-body: #1a1a1a;
+            --bg-panel: #262626;
+            --bg-header: #1e1e1e;
+            --border-color: #3f3f46;
+            --text-main: #d1d5db;
+            --text-muted: #9ca3af;
+            --bg-canvas: #151515;
+            --checker-1: #262626;
+            --checker-2: transparent;
+            --shadow-color: rgba(0,0,0,0.3);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            overflow: hidden; 
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        .panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s, border-color 0.3s;
+            box-shadow: 0 4px 6px -1px var(--shadow-color), 0 2px 4px -1px var(--shadow-color);
+        }
+
+        .panel-header {
+            background-color: var(--bg-header);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .canvas-bg {
+            background-color: var(--bg-canvas);
+            transition: background-color 0.3s;
+        }
+
+        /* Scrollbar Styling for dense data displays */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-header); }
+        ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-main); }
+
+        /* SVG Viewport Styling */
+        .svg-container svg {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .upload-zone {
+            transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+        }
+        .upload-zone.dragover {
+            border-color: #6366f1 !important; /* Brand Bluish Purple */
+            background-color: rgba(99, 102, 241, 0.1) !important;
+            color: #6366f1 !important;
+        }
+
+        /* Checkerboard for transparent SVG previews */
+        .pattern-checkerboard {
+            background-image: linear-gradient(45deg, var(--checker-1) 25%, var(--checker-2) 25%), 
+                              linear-gradient(-45deg, var(--checker-1) 25%, var(--checker-2) 25%), 
+                              linear-gradient(45deg, var(--checker-2) 75%, var(--checker-1) 75%), 
+                              linear-gradient(-45deg, var(--checker-2) 75%, var(--checker-1) 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+            transition: background-image 0.3s;
+        }
+
+        /* Custom Modal */
+        #custom-modal { display: none; backdrop-filter: blur(4px); }
+        #custom-modal.active { display: flex; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col dark">
+
+    <!-- Top Navigation / Toolbar -->
+    <header class="h-14 border-b flex items-center justify-between px-4 shrink-0 panel-header">
+        <div class="flex items-center gap-3">
+            <!-- Provided Custom SVG Logo (Responsive to Theme) -->
+            <div id="skylyne-logo" class="h-7 flex items-center justify-center text-brand-700 dark:text-white transition-colors">
+                <svg viewBox="0 0 373 88" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-full w-auto">
+                    <path d="M27.1289 87.0117C21.2305 87.0117 16.2891 86.0156 12.3047 84.0234C8.32031 82.0312 5.3125 79.1992 3.28125 75.5273C1.25 71.8555 0.175781 67.5195 0.0585938 62.5195L0 60.293H18.2812L18.3398 62.4609C18.457 64.3359 18.8672 65.918 19.5703 67.207C20.3125 68.457 21.3086 69.3945 22.5586 70.0195C23.8086 70.6445 25.2734 70.957 26.9531 70.957C28.5547 70.957 29.9219 70.6641 31.0547 70.0781C32.2266 69.4531 33.125 68.6133 33.75 67.5586C34.375 66.5039 34.6875 65.293 34.6875 63.9258V63.8086C34.6875 61.4258 33.9062 59.375 32.3438 57.6562C30.8203 55.9375 28.0859 54.082 24.1406 52.0898L18.0469 48.9844C12.3438 46.1328 8.02734 42.793 5.09766 38.9648C2.16797 35.1367 0.703125 30.293 0.703125 24.4336V24.3164C0.703125 19.4727 1.77734 15.2344 3.92578 11.6016C6.11328 7.92969 9.17969 5.07813 13.125 3.04688C17.0703 1.01562 21.7383 0 27.1289 0C32.9102 0 37.6758 1.05469 41.4258 3.16406C45.2148 5.23437 48.0664 8.10547 49.9805 11.7773C51.8945 15.4492 52.8906 19.6484 52.9688 24.375L53.0273 26.7188H34.7461V24.5508C34.668 22.7148 34.3164 21.1719 33.6914 19.9219C33.1055 18.6328 32.2656 17.6758 31.1719 17.0508C30.1172 16.3867 28.8086 16.0547 27.2461 16.0547C25.7617 16.0547 24.4922 16.3672 23.4375 16.9922C22.3828 17.6172 21.5625 18.4766 20.9766 19.5703C20.4297 20.6641 20.1562 21.9336 20.1562 23.3789V23.4375C20.1562 25.7031 20.8398 27.6172 22.207 29.1797C23.5742 30.7031 25.8789 32.2656 29.1211 33.8672L35.2734 36.9141C39.8047 39.2578 43.457 41.6406 46.2305 44.0625C49.043 46.4844 51.0742 49.1406 52.3242 52.0312C53.5742 54.9219 54.1992 58.2617 54.1992 62.0508V62.168C54.1992 67.207 53.1055 71.6016 50.918 75.3516C48.7305 79.0625 45.6055 81.9336 41.543 83.9648C37.5195 85.9961 32.7148 87.0117 27.1289 87.0117ZM73.5398 67.793V34.5703H76.1766L93.9891 1.23047H114.438L91.4695 42.9492H86.7234L73.5398 67.793ZM56.1961 85.7812V1.23047H75.7664V85.7812H56.1961ZM94.6922 85.7812L76.118 44.707L89.8875 31.4648L114.966 85.7812H94.6922ZM131.963 85.7812V58.8867L111.982 1.23047H131.494L141.572 36.9727H141.923L152.002 1.23047H171.513L151.474 58.8867V85.7812H131.963ZM172.631 85.7812V1.23047H192.202V69.3164H216.518V85.7812H172.631ZM225.605 85.7812V58.8867L205.624 1.23047H225.136L235.214 36.9727H235.566L245.644 1.23047H265.155L245.116 58.8867V85.7812H225.605ZM266.273 85.7812V1.23047H286.195L310.688 61.4062L301.84 52.3242H307.113L307.055 1.23047H324.281V85.7812H304.77L279.867 25.6641L288.715 34.7461H283.441L283.5 85.7812H266.273ZM328.153 85.7812V1.23047H372.919V17.6953H347.723V35.625H371.63V50.8008H347.723V69.3164H372.919V85.7812H328.153Z" fill="currentColor"/>
+                </svg>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <button id="theme-toggle" class="text-gray-400 hover:text-brand-500 transition px-2 outline-none" title="Toggle Light/Dark Mode">
+                <i class="ph ph-sun text-lg"></i>
+            </button>
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded border panel">
+                <i class="ph ph-key" style="color: var(--text-muted)"></i>
+                <input type="password" id="api-key-input" placeholder="Google Gemini API Key" class="bg-transparent text-xs focus:outline-none w-56" style="color: var(--text-main);">
+            </div>
+            <!-- Accent Green Button -->
+            <button id="btn-save-key" class="text-xs bg-brand-600 hover:bg-brand-500 text-white px-4 py-1.5 rounded transition shadow-md shadow-brand-500/20 font-medium">
+                Save Key
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- Left Panel: Context Pairs -->
+        <aside class="w-80 panel flex flex-col shrink-0 relative z-10 m-2 rounded-lg">
+            <div class="panel-header px-4 py-3 flex justify-between items-center rounded-t-lg">
+                <span>Style Context Pairs</span>
+                <!-- Green Text Button -->
+                <button id="btn-add-pair" class="text-brand-600 dark:text-brand-400 hover:text-brand-500 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1 transition">
+                    <i class="ph ph-plus-circle text-sm"></i> Add Pair
+                </button>
+            </div>
+            
+            <div class="p-3 space-y-4 overflow-y-auto flex-1" id="style-pairs-container">
+                <!-- Dynamically injected Sketch/Finished pairs go here -->
+            </div>
+            
+            <!-- Pipeline Info -->
+            <div class="p-3 border-t" style="border-color: var(--border-color);">
+                <div class="text-xs p-3 rounded-lg border shadow-sm" style="background-color: var(--bg-header); border-color: var(--border-color); color: var(--text-muted);">
+                    <p class="flex items-center gap-1 font-semibold" style="color: var(--text-main)"><i class="ph ph-cpu text-brand-500 text-lg"></i> <strong>Pipeline Engine:</strong></p>
+                    <p class="mt-2">1. AI generates clean raster matching your Context Pairs.</p>
+                    <p class="mt-1">2. Tracing engine converts to pure SVG vector paths.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Canvas: Active Frame Preview -->
+        <main class="flex-1 canvas-bg flex flex-col relative m-2 mt-2 mb-2 ml-0 rounded-lg overflow-hidden border" style="border-color: var(--border-color)">
+            <!-- Toolbar for Canvas -->
+            <div class="h-10 border-b flex items-center px-4 gap-4 text-xs panel-header shrink-0 bg-white dark:bg-[#262626]">
+                <button class="hover:text-brand-500 transition flex items-center gap-1" style="color: var(--text-muted)"><i class="ph ph-magnifying-glass-plus text-sm"></i> Zoom In</button>
+                <button class="hover:text-brand-500 transition flex items-center gap-1" style="color: var(--text-muted)"><i class="ph ph-magnifying-glass-minus text-sm"></i> Zoom Out</button>
+                <div class="h-4 w-[1px]" style="background-color: var(--border-color)"></div>
+                <span id="canvas-status" style="color: var(--text-muted)">Idle - Waiting for frames</span>
+            </div>
+
+            <!-- Split View: Rough vs SVG -->
+            <div class="flex-1 flex overflow-hidden p-4 gap-4">
+                <!-- Rough Input View -->
+                <div class="flex-1 panel rounded-lg flex flex-col overflow-hidden">
+                    <div class="panel-header px-4 py-2 flex justify-between">
+                        <span>Original Rough</span>
+                    </div>
+                    <div class="flex-1 relative flex items-center justify-center overflow-hidden p-4" style="background-color: var(--bg-body)">
+                        <img id="active-rough-img" class="max-w-full max-h-full object-contain opacity-50 drop-shadow-md transition-opacity" src="https://placehold.co/800x600/262626/6b7280?text=Select+Frame" alt="Rough preview" />
+                    </div>
+                </div>
+
+                <!-- SVG Output View -->
+                <div class="flex-1 panel rounded-lg flex flex-col overflow-hidden relative border-2 border-brand-500/20">
+                    <div class="panel-header px-4 py-2 flex justify-between items-center bg-brand-500/10 border-b-brand-500/20">
+                        <span class="font-bold text-brand-700 dark:text-brand-400">Vector Output (SVG)</span>
+                        <button id="btn-copy-svg" class="text-brand-600 dark:text-brand-400 hover:text-brand-500 transition flex items-center gap-1 text-[10px] uppercase font-bold" title="Copy SVG Code">
+                            <i class="ph ph-copy text-sm"></i> Copy SVG
+                        </button>
+                    </div>
+                    <div class="flex-1 relative flex items-center justify-center overflow-hidden p-4 pattern-checkerboard bg-white">
+                        <div id="active-svg-container" class="svg-container w-full h-full flex items-center justify-center drop-shadow-lg">
+                            <span class="text-xs font-medium" style="color: var(--text-muted)">No output generated yet.</span>
+                        </div>
+                        
+                        <!-- Overlay Loading -->
+                        <div id="canvas-loading" class="absolute inset-0 backdrop-blur-sm hidden flex-col items-center justify-center z-10 transition-all" style="background-color: rgba(26, 26, 26, 0.75);">
+                            <i class="ph ph-circle-notch animate-spin text-5xl text-brand-500 mb-3 drop-shadow-md"></i>
+                            <span id="loading-text" class="text-sm font-semibold text-brand-400 tracking-wider">Generating Raster...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Panel: Job Settings -->
+        <aside class="w-64 panel flex flex-col shrink-0 relative z-10 m-2 ml-0 rounded-lg">
+            <div class="panel-header px-4 py-3 rounded-t-lg">Vector Settings</div>
+            <div class="p-4 space-y-6 overflow-y-auto">
+                
+                <div>
+                    <label class="flex justify-between text-xs mb-2 font-medium" style="color: var(--text-main)">
+                        <span>Vector Smoothing</span>
+                        <span id="val-smoothing" class="text-brand-600 dark:text-brand-400">50%</span>
+                    </label>
+                    <input type="range" id="input-smoothing" min="0" max="100" value="50" class="w-full accent-brand-500 cursor-pointer">
+                    <p class="text-[10px] mt-1" style="color: var(--text-muted)">Controls curve fitting tolerance.</p>
+                </div>
+
+                <div>
+                    <label class="flex justify-between text-xs mb-2 font-medium" style="color: var(--text-main)">
+                        <span>Line Threshold</span>
+                        <span id="val-threshold" class="text-brand-600 dark:text-brand-400">128</span>
+                    </label>
+                    <input type="range" id="input-threshold" min="1" max="255" value="128" class="w-full accent-brand-500 cursor-pointer">
+                    <p class="text-[10px] mt-1" style="color: var(--text-muted)">B&W conversion cutoff point.</p>
+                </div>
+                
+                <div class="pt-6 border-t" style="border-color: var(--border-color)">
+                    <button id="btn-process-queue" class="w-full bg-brand-600 hover:bg-brand-500 text-white py-3 rounded-md text-sm font-bold transition flex justify-center items-center gap-2 shadow-lg shadow-brand-500/30">
+                        <i class="ph ph-play-circle text-xl"></i> Run Batch Queue
+                    </button>
+                    <p class="text-[10px] text-center mt-3 font-medium" style="color: var(--text-muted)">Respects 10 RPM API Limits</p>
+                </div>
+
+            </div>
+        </aside>
+    </div>
+
+    <!-- Bottom Panel: Timeline / Batch Queue -->
+    <footer class="h-52 panel flex flex-col shrink-0 z-20">
+        <div class="panel-header px-4 py-2 flex justify-between items-center border-t-0 shadow-sm z-10">
+            <div class="flex items-center gap-3">
+                <i class="ph ph-film-strip text-lg text-brand-500"></i>
+                <span class="font-semibold text-sm">Timeline Queue</span>
+                <span id="queue-counter" class="text-xs px-2 py-0.5 rounded-full font-medium" style="background-color: var(--border-color); color: var(--text-main);">0 Frames</span>
+            </div>
+            <div class="flex gap-2">
+                <button id="btn-add-frames" class="text-xs text-white px-3 py-1.5 rounded hover:bg-opacity-80 transition flex items-center gap-1 font-medium bg-gray-700 dark:bg-gray-600">
+                    <i class="ph ph-plus-circle text-sm"></i> Add Roughs
+                </button>
+                <input type="file" id="file-add-frames" multiple class="hidden" accept="image/*">
+                <button id="btn-clear-queue" class="text-xs bg-red-900/20 hover:bg-red-900/40 text-red-600 dark:text-red-400 px-3 py-1.5 rounded transition font-medium border border-red-900/30">Clear</button>
+            </div>
+        </div>
+        
+        <!-- Timeline track -->
+        <div class="flex-1 canvas-bg overflow-x-auto overflow-y-hidden flex items-center px-4 gap-3 relative" id="timeline-track">
+            <!-- Frames will be injected here -->
+            <div id="timeline-empty" class="absolute inset-0 flex flex-col items-center justify-center text-sm" style="color: var(--text-muted)">
+                <i class="ph ph-images text-4xl mb-2 opacity-50"></i>
+                <p>Upload rough frames to begin batch processing.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Custom Modal UI -->
+    <div id="custom-modal" class="fixed inset-0 z-50 flex items-center justify-center" style="background-color: rgba(0,0,0,0.6);">
+        <div class="panel rounded-xl p-6 max-w-sm w-full shadow-2xl transform transition-all border border-brand-500/20">
+            <h3 id="modal-title" class="text-lg font-bold mb-2 flex items-center gap-2" style="color: var(--text-main)">
+                <i class="ph ph-info text-brand-500"></i> Notification
+            </h3>
+            <p id="modal-message" class="text-sm mb-6 leading-relaxed" style="color: var(--text-muted)">Message goes here.</p>
+            <div class="flex justify-end gap-3">
+                <button id="modal-btn-close" class="bg-brand-600 hover:bg-brand-500 text-white px-5 py-2 rounded-md text-sm font-medium transition shadow-md">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const AppState = {
+            apiKey: '',
+            stylePairs: [
+                { id: 'pair_1', sketch: null, clean: null }
+            ],
+            maxPairs: 3,
+            frames: [], 
+            isProcessing: false,
+            activeFrameId: null,
+            settings: { smoothing: 50, threshold: 128 }
+        };
+
+        // --- DOM Elements ---
+        const elements = {
+            apiKeyInput: document.getElementById('api-key-input'),
+            btnSaveKey: document.getElementById('btn-save-key'),
+            themeToggle: document.getElementById('theme-toggle'),
+            
+            stylePairsContainer: document.getElementById('style-pairs-container'),
+            btnAddPair: document.getElementById('btn-add-pair'),
+
+            activeRoughImg: document.getElementById('active-rough-img'),
+            activeSvgContainer: document.getElementById('active-svg-container'),
+            canvasStatus: document.getElementById('canvas-status'),
+            canvasLoading: document.getElementById('canvas-loading'),
+            loadingText: document.getElementById('loading-text'),
+            btnCopySvg: document.getElementById('btn-copy-svg'),
+
+            inputSmoothing: document.getElementById('input-smoothing'),
+            valSmoothing: document.getElementById('val-smoothing'),
+            inputThreshold: document.getElementById('input-threshold'),
+            valThreshold: document.getElementById('val-threshold'),
+            btnProcessQueue: document.getElementById('btn-process-queue'),
+
+            btnAddFrames: document.getElementById('btn-add-frames'),
+            fileAddFrames: document.getElementById('file-add-frames'),
+            btnClearQueue: document.getElementById('btn-clear-queue'),
+            timelineTrack: document.getElementById('timeline-track'),
+            timelineEmpty: document.getElementById('timeline-empty'),
+            queueCounter: document.getElementById('queue-counter'),
+
+            modal: document.getElementById('custom-modal'),
+            modalTitle: document.getElementById('modal-title'),
+            modalMessage: document.getElementById('modal-message'),
+            modalBtnClose: document.getElementById('modal-btn-close')
+        };
+
+        // --- Utilities ---
+        function showModal(title, message) {
+            elements.modalTitle.innerHTML = `<i class="ph ph-info text-brand-500"></i> ${title}`;
+            elements.modalMessage.innerText = message;
+            elements.modal.classList.add('active');
+        }
+        elements.modalBtnClose.addEventListener('click', () => {
+            elements.modal.classList.remove('active');
+        });
+
+        const fileToBase64 = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+
+        const getBase64DataOnly = (dataUrl) => dataUrl ? dataUrl.split(',')[1] : null;
+        const getMimeType = (dataUrl) => dataUrl ? dataUrl.split(';')[0].split(':')[1] : null;
+
+        // --- Initialization & Theme ---
+        function init() {
+            elements.themeToggle.addEventListener('click', () => {
+                const body = document.body;
+                body.classList.toggle('dark');
+                const icon = elements.themeToggle.querySelector('i');
+                if(body.classList.contains('dark')) {
+                    icon.classList.replace('ph-moon', 'ph-sun');
+                } else {
+                    icon.classList.replace('ph-sun', 'ph-moon');
+                }
+            });
+
+            elements.btnSaveKey.addEventListener('click', () => {
+                AppState.apiKey = elements.apiKeyInput.value.trim();
+                if(AppState.apiKey) {
+                    showModal("Key Saved", "Google Gemini API Key saved in memory for this session.");
+                    elements.apiKeyInput.value = "••••••••••••••••••••";
+                } else {
+                    showModal("Error", "Please enter a valid key.");
+                }
+            });
+
+            elements.inputSmoothing.addEventListener('input', (e) => {
+                AppState.settings.smoothing = e.target.value;
+                elements.valSmoothing.innerText = `${e.target.value}%`;
+            });
+            elements.inputThreshold.addEventListener('input', (e) => {
+                AppState.settings.threshold = e.target.value;
+                elements.valThreshold.innerText = e.target.value;
+            });
+
+            elements.btnAddPair.addEventListener('click', addStylePair);
+            
+            renderStylePairs();
+        }
+
+        // --- Context Pairs Management ---
+        function addStylePair() {
+            if(AppState.stylePairs.length >= AppState.maxPairs) {
+                return showModal("Limit Reached", `Maximum of ${AppState.maxPairs} style context pairs allowed to prevent exceeding prompt token limits.`);
+            }
+            const newId = 'pair_' + Date.now();
+            AppState.stylePairs.push({ id: newId, sketch: null, clean: null });
+            renderStylePairs();
+        }
+
+        window.removeStylePair = function(id) {
+            AppState.stylePairs = AppState.stylePairs.filter(p => p.id !== id);
+            renderStylePairs();
+        }
+
+        function renderStylePairs() {
+            elements.stylePairsContainer.innerHTML = '';
+            
+            AppState.stylePairs.forEach((pair, index) => {
+                const pairDiv = document.createElement('div');
+                pairDiv.className = "rounded-lg p-3 relative border shadow-sm transition-all";
+                pairDiv.style.borderColor = "var(--border-color)";
+                pairDiv.style.backgroundColor = "var(--bg-body)";
+                
+                pairDiv.innerHTML = `
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Context Pair ${index + 1}</span>
+                        ${index > 0 ? `<button onclick="removeStylePair('${pair.id}')" class="text-red-500 hover:text-red-400 text-lg transition"><i class="ph ph-x-circle"></i></button>` : ''}
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <!-- Sketch -->
+                        <div>
+                            <label class="block text-[10px] text-center mb-1.5 uppercase tracking-wide font-semibold" style="color: var(--text-muted)">Rough Sketch</label>
+                            <div id="drop-${pair.id}-sketch" class="upload-zone h-20 border-2 border-dashed rounded-md flex flex-col items-center justify-center cursor-pointer relative overflow-hidden group" style="border-color: var(--border-color); background-color: var(--bg-header);">
+                                <img id="preview-${pair.id}-sketch" src="${pair.sketch || ''}" class="absolute inset-0 w-full h-full object-contain bg-white dark:bg-[#1a1a1a] ${pair.sketch ? '' : 'hidden'}" />
+                                <div id="placeholder-${pair.id}-sketch" class="${pair.sketch ? 'hidden' : ''} text-center flex flex-col items-center group-hover:text-brand-500 transition-colors" style="color: var(--text-muted)">
+                                    <i class="ph ph-upload-simple text-xl mb-1"></i>
+                                    <span class="text-[9px]">Click/Drop</span>
+                                </div>
+                                <input type="file" id="file-${pair.id}-sketch" class="hidden" accept="image/*">
+                            </div>
+                        </div>
+                        <!-- Clean -->
+                        <div>
+                            <label class="block text-[10px] text-center mb-1.5 uppercase tracking-wide font-semibold" style="color: var(--text-muted)">Clean Vector</label>
+                            <div id="drop-${pair.id}-clean" class="upload-zone h-20 border-2 border-dashed rounded-md flex flex-col items-center justify-center cursor-pointer relative overflow-hidden group" style="border-color: var(--border-color); background-color: var(--bg-header);">
+                                <img id="preview-${pair.id}-clean" src="${pair.clean || ''}" class="absolute inset-0 w-full h-full object-contain bg-white dark:bg-[#1a1a1a] ${pair.clean ? '' : 'hidden'}" />
+                                <div id="placeholder-${pair.id}-clean" class="${pair.clean ? 'hidden' : ''} text-center flex flex-col items-center group-hover:text-brand-500 transition-colors" style="color: var(--text-muted)">
+                                    <i class="ph ph-upload-simple text-xl mb-1"></i>
+                                    <span class="text-[9px]">Click/Drop</span>
+                                </div>
+                                <input type="file" id="file-${pair.id}-clean" class="hidden" accept="image/*">
+                            </div>
+                        </div>
+                    </div>
+                `;
+                elements.stylePairsContainer.appendChild(pairDiv);
+                
+                // Attach event listeners for drop zones
+                setupDropZone(
+                    document.getElementById(`drop-${pair.id}-sketch`),
+                    document.getElementById(`file-${pair.id}-sketch`),
+                    document.getElementById(`preview-${pair.id}-sketch`),
+                    document.getElementById(`placeholder-${pair.id}-sketch`),
+                    pair, 'sketch'
+                );
+                setupDropZone(
+                    document.getElementById(`drop-${pair.id}-clean`),
+                    document.getElementById(`file-${pair.id}-clean`),
+                    document.getElementById(`preview-${pair.id}-clean`),
+                    document.getElementById(`placeholder-${pair.id}-clean`),
+                    pair, 'clean'
+                );
+            });
+            
+            elements.btnAddPair.style.display = AppState.stylePairs.length >= AppState.maxPairs ? 'none' : 'flex';
+        }
+
+        function setupDropZone(dropZone, fileInput, previewImg, placeholderElem, pairObj, key) {
+            dropZone.addEventListener('click', () => fileInput.click());
+            dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+            dropZone.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+            });
+            fileInput.addEventListener('change', (e) => {
+                if(e.target.files.length) handleFile(e.target.files[0]);
+            });
+
+            async function handleFile(file) {
+                if(!file.type.startsWith('image/')) return showModal("Invalid File", "Please upload an image file.");
+                const base64 = await fileToBase64(file);
+                pairObj[key] = base64;
+                previewImg.src = base64;
+                previewImg.classList.remove('hidden');
+                placeholderElem.classList.add('hidden');
+            }
+        }
+
+        // --- Timeline & Queue Management ---
+        elements.btnAddFrames.addEventListener('click', () => elements.fileAddFrames.click());
+        elements.fileAddFrames.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
+            if(files.length === 0) return;
+            
+            elements.timelineEmpty.style.display = 'none';
+
+            for (let i = 0; i < files.length; i++) {
+                const base64 = await fileToBase64(files[i]);
+                const frameId = 'frame_' + Date.now() + '_' + i;
+                AppState.frames.push({
+                    id: frameId,
+                    name: files[i].name,
+                    base64Rough: base64,
+                    svgOutput: null,
+                    status: 'pending' // pending, processing, done, error
+                });
+            }
+            renderTimeline();
+        });
+
+        elements.btnClearQueue.addEventListener('click', () => {
+            if(AppState.isProcessing) return showModal("Warning", "Cannot clear queue while processing.");
+            AppState.frames = [];
+            AppState.activeFrameId = null;
+            elements.timelineEmpty.style.display = 'flex';
+            renderTimeline();
+            updateCanvasView();
+        });
+
+        function renderTimeline() {
+            elements.queueCounter.innerText = `${AppState.frames.length} Frames`;
+            
+            Array.from(elements.timelineTrack.children).forEach(child => {
+                if(child.id !== 'timeline-empty') child.remove();
+            });
+
+            AppState.frames.forEach(frame => {
+                const frameEl = document.createElement('div');
+                const isActive = AppState.activeFrameId === frame.id;
+                
+                frameEl.className = `w-28 h-36 shrink-0 rounded-lg border-2 flex flex-col overflow-hidden cursor-pointer transition-all hover:-translate-y-1 hover:shadow-lg relative`;
+                frameEl.style.borderColor = isActive ? '#6366f1' : 'var(--border-color)';
+                if(isActive) frameEl.style.boxShadow = '0 0 0 2px rgba(99,102,241,0.3)';
+                frameEl.onclick = () => selectFrame(frame.id);
+
+                const imgWrap = document.createElement('div');
+                imgWrap.className = 'flex-1 bg-white dark:bg-[#1a1a1a] flex items-center justify-center p-1 border-b';
+                imgWrap.style.borderColor = 'var(--border-color)';
+                const img = document.createElement('img');
+                img.src = frame.base64Rough;
+                img.className = 'max-h-full max-w-full object-contain opacity-90';
+                imgWrap.appendChild(img);
+
+                const statusWrap = document.createElement('div');
+                statusWrap.className = 'h-10 flex flex-col justify-center items-center px-2 relative shrink-0';
+                statusWrap.style.backgroundColor = 'var(--bg-header)';
+                
+                let statusColor = 'var(--text-muted)';
+                let statusIcon = 'ph-clock';
+                if(frame.status === 'processing') { statusColor = '#eab308'; statusIcon = 'ph-circle-notch animate-spin'; }
+                else if(frame.status === 'done') { statusColor = '#22c55e'; statusIcon = 'ph-check-circle-fill'; }
+                else if(frame.status === 'error') { statusColor = '#ef4444'; statusIcon = 'ph-warning-circle-fill'; }
+
+                statusWrap.innerHTML = `
+                    <div class="flex items-center gap-1 w-full justify-center">
+                        <i class="ph ${statusIcon} text-sm" style="color: ${statusColor}"></i>
+                        <span class="text-[10px] truncate w-full font-medium" style="color: var(--text-main)">${frame.name}</span>
+                    </div>
+                `;
+
+                frameEl.appendChild(imgWrap);
+                frameEl.appendChild(statusWrap);
+                elements.timelineTrack.appendChild(frameEl);
+            });
+        }
+
+        function selectFrame(id) {
+            AppState.activeFrameId = id;
+            renderTimeline();
+            updateCanvasView();
+        }
+
+        function updateCanvasView() {
+            const frame = AppState.frames.find(f => f.id === AppState.activeFrameId);
+            if(!frame) {
+                elements.activeRoughImg.src = "https://placehold.co/800x600/262626/6b7280?text=Select+Frame";
+                elements.activeRoughImg.classList.add('opacity-50');
+                elements.activeSvgContainer.innerHTML = '<span class="text-xs font-medium" style="color: var(--text-muted)">No output generated yet.</span>';
+                elements.canvasStatus.innerText = "Idle";
+                return;
+            }
+
+            elements.activeRoughImg.src = frame.base64Rough;
+            elements.activeRoughImg.classList.remove('opacity-50');
+
+            if (frame.svgOutput) {
+                elements.activeSvgContainer.innerHTML = frame.svgOutput;
+            } else {
+                elements.activeSvgContainer.innerHTML = '<span class="text-xs font-medium" style="color: var(--text-muted)">Awaiting processing...</span>';
+            }
+
+            elements.canvasStatus.innerHTML = `Viewing: <strong>${frame.name}</strong> <span class="uppercase text-[10px] ml-2 px-1.5 py-0.5 rounded border" style="border-color: var(--border-color)">${frame.status}</span>`;
+        }
+
+        elements.btnCopySvg.addEventListener('click', () => {
+            const frame = AppState.frames.find(f => f.id === AppState.activeFrameId);
+            if(frame && frame.svgOutput) {
+                const textArea = document.createElement("textarea");
+                textArea.value = frame.svgOutput;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showModal("Success", "SVG vector code copied to clipboard!");
+                } catch (err) {
+                    showModal("Error", "Failed to copy to clipboard.");
+                }
+                document.body.removeChild(textArea);
+            } else {
+                showModal("Hold Up", "No SVG generated for this frame yet. Run the batch queue first.");
+            }
+        });
+
+        // --- Core Engine: Gemini + ImageTracer ---
+        
+        async function processFrame(frame) {
+            frame.status = 'processing';
+            if(AppState.activeFrameId === frame.id) {
+                elements.canvasLoading.style.display = 'flex';
+                elements.loadingText.innerText = "Generating AI Raster...";
+                updateCanvasView();
+            }
+            renderTimeline();
+
+            try {
+                // 1. RASTER GENERATION (Gemini API: gemini-3.1-flash-image-preview)
+                const targetMime = getMimeType(frame.base64Rough);
+                const targetData = getBase64DataOnly(frame.base64Rough);
+
+                // Build Prompt Payload with Multiple Pairs
+                const promptParts = [
+                    { text: "You are an expert 2D animation cleanup engine. Convert the 'Target Rough Sketch' into a perfectly clean, black and white line drawing. Output MUST be pure black lines on a white background. No grayscale, no shading. Adhere strictly to the line weight, aesthetic, and style demonstrated in the provided 'Sketch & Finished' examples." }
+                ];
+
+                let validPairsCount = 0;
+                AppState.stylePairs.forEach((pair, idx) => {
+                    if (pair.sketch && pair.clean) {
+                        validPairsCount++;
+                        promptParts.push({ text: `\n--- Context Example ${validPairsCount} ---` });
+                        promptParts.push({ text: "\nRough Sketch:" });
+                        promptParts.push({ inlineData: { mimeType: getMimeType(pair.sketch), data: getBase64DataOnly(pair.sketch) } });
+                        promptParts.push({ text: "\nFinished Clean Result:" });
+                        promptParts.push({ inlineData: { mimeType: getMimeType(pair.clean), data: getBase64DataOnly(pair.clean) } });
+                    }
+                });
+
+                if (validPairsCount === 0) {
+                    throw new Error("Missing Context. Please provide at least one complete Sketch/Clean pair.");
+                }
+
+                promptParts.push({ text: "\n--- Target Execution ---" });
+                promptParts.push({ text: "\nTarget Rough Sketch (Please clean this up):" });
+                promptParts.push({ inlineData: { mimeType: targetMime, data: targetData } });
+
+                const payload = {
+                    contents: [{ role: "user", parts: promptParts }],
+                    generationConfig: { responseModalities: ['IMAGE'] }
+                };
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image-preview:generateContent?key=${AppState.apiKey}`;
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                
+                if(!response.ok) throw new Error(result.error?.message || "API Error");
+
+                const aiPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                if (!aiPart) throw new Error("Model did not return an image.");
+                
+                const aiRasterBase64 = `data:${aiPart.inlineData.mimeType};base64,${aiPart.inlineData.data}`;
+
+                // Update UI for step 2
+                if(AppState.activeFrameId === frame.id) {
+                    elements.loadingText.innerText = "Tracing to Vector SVG...";
+                }
+
+                // 2. VECTORIZATION (ImageTracer.js simulating server-side vector engine)
+                const svgCode = await rasterToVector(aiRasterBase64);
+                
+                frame.svgOutput = svgCode;
+                frame.status = 'done';
+
+            } catch (error) {
+                console.error(error);
+                frame.status = 'error';
+                showModal("Processing Error", `Failed to process ${frame.name}: ${error.message}`);
+            }
+
+            if(AppState.activeFrameId === frame.id) {
+                elements.canvasLoading.style.display = 'none';
+                updateCanvasView();
+            }
+            renderTimeline();
+        }
+
+        // Wrapping ImageTracerJS in a promise
+        function rasterToVector(base64Image) {
+            return new Promise((resolve) => {
+                const simplifyTol = (AppState.settings.smoothing / 100) * 2; 
+                
+                const options = {
+                    corsenabled: false,
+                    ltres: 0.1, qtres: 0.1, pathomit: 8, colorsampling: 0, 
+                    numberofcolors: 2, mincolorratio: 0, colorquantcycles: 1, 
+                    scale: 1, simplifytolerance: simplifyTol, roundcoords: 2, 
+                    lcpr: 0, qcpr: 0, desc: 1, viewbox: 1, blurradius: 0, blurdelta: 20
+                };
+
+                ImageTracer.imageToSVG(
+                    base64Image,
+                    function(svgstr){
+                        let cleanSvg = svgstr.replace('<svg ', '<svg preserveAspectRatio="xMidYMid meet" ');
+                        resolve(cleanSvg);
+                    },
+                    options
+                );
+            });
+        }
+
+        // --- Queue & Rate Limiting ---
+        async function runQueue() {
+            if(AppState.isProcessing) return;
+            
+            if(!AppState.apiKey) return showModal("API Key Required", "Please enter your Google Gemini API Key in the top right to enable the AI engine.");
+            
+            const hasValidPair = AppState.stylePairs.some(p => p.sketch && p.clean);
+            if(!hasValidPair) return showModal("Context Required", "Please upload at least one complete Sketch & Clean Context Pair on the left panel so the AI understands your line style.");
+
+            const pendingFrames = AppState.frames.filter(f => f.status === 'pending' || f.status === 'error');
+            if(pendingFrames.length === 0) return showModal("Queue Empty", "No pending frames to process. Upload roughs to the timeline below.");
+
+            AppState.isProcessing = true;
+            elements.btnProcessQueue.innerHTML = '<i class="ph ph-circle-notch animate-spin text-xl"></i> Processing Batch...';
+            elements.btnProcessQueue.classList.replace('bg-brand-600', 'bg-brand-800');
+            elements.btnProcessQueue.classList.replace('hover:bg-brand-500', 'hover:bg-brand-800');
+
+            // 6500ms delay to respect 10 RPM rate limit safely (Free Tier limit)
+            const RATE_LIMIT_DELAY_MS = 6500;
+
+            for (let i = 0; i < pendingFrames.length; i++) {
+                const frame = pendingFrames[i];
+                selectFrame(frame.id);
+                await processFrame(frame);
+
+                if (i < pendingFrames.length - 1) {
+                    elements.canvasStatus.innerHTML = `<span class="text-brand-500 font-bold"><i class="ph ph-clock mr-1"></i> API Cooldown (6.5s) to prevent limits...</span>`;
+                    await new Promise(resolve => setTimeout(resolve, RATE_LIMIT_DELAY_MS));
+                }
+            }
+
+            AppState.isProcessing = false;
+            elements.btnProcessQueue.innerHTML = '<i class="ph ph-play-circle text-xl"></i> Run Batch Queue';
+            elements.btnProcessQueue.classList.replace('bg-brand-800', 'bg-brand-600');
+            elements.btnProcessQueue.classList.replace('hover:bg-brand-800', 'hover:bg-brand-500');
+            showModal("Batch Complete", "All frames in the queue have been successfully vectorized.");
+        }
+
+        elements.btnProcessQueue.addEventListener('click', runQueue);
+
+        init();
+    </script>
+</body>
+</html>
