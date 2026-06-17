@@ -112,9 +112,14 @@
             transition: border-color 0.2s, background-color 0.2s, color 0.2s;
         }
         .upload-zone.dragover {
-            border-color: #6366f1 !important; /* Brand Bluish Purple */
-            background-color: rgba(99, 102, 241, 0.1) !important;
-            color: #6366f1 !important;
+            border-color: #4f46e5 !important; /* Brand Bluish Purple */
+            background-color: rgba(79, 70, 229, 0.1) !important;
+            color: #4f46e5 !important;
+        }
+
+        .dragover-timeline {
+            border: 2px dashed #4f46e5 !important;
+            background-color: rgba(79, 70, 229, 0.05) !important;
         }
 
         /* Checkerboard for transparent SVG previews */
@@ -254,6 +259,15 @@
                     <input type="range" id="input-threshold" min="1" max="255" value="128" class="w-full accent-brand-500 cursor-pointer">
                     <p class="text-[10px] mt-1" style="color: var(--text-muted)">B&W conversion cutoff point.</p>
                 </div>
+
+                <div>
+                    <label class="flex justify-between text-xs mb-2 font-medium mt-4" style="color: var(--text-main)">
+                        <span>Line Thickness</span>
+                        <span id="val-thickness" class="text-brand-600 dark:text-brand-400">0px</span>
+                    </label>
+                    <input type="range" id="input-thickness" min="0" max="10" step="0.5" value="0" class="w-full accent-brand-500 cursor-pointer">
+                    <p class="text-[10px] mt-1" style="color: var(--text-muted)">Adds an adjustable stroke to vector paths.</p>
+                </div>
                 
                 <div class="pt-6 border-t" style="border-color: var(--border-color)">
                     <button id="btn-process-queue" class="w-full bg-brand-600 hover:bg-brand-500 text-white py-3 rounded-md text-sm font-bold transition flex justify-center items-center gap-2 shadow-lg shadow-brand-500/30">
@@ -317,7 +331,8 @@
             frames: [], 
             isProcessing: false,
             activeFrameId: null,
-            settings: { smoothing: 50, threshold: 128 }
+            settings: { smoothing: 50, threshold: 128, thickness: 0 },
+            apiFailedFlag: false
         };
 
         // --- DOM Elements ---
@@ -340,6 +355,8 @@
             valSmoothing: document.getElementById('val-smoothing'),
             inputThreshold: document.getElementById('input-threshold'),
             valThreshold: document.getElementById('val-threshold'),
+            inputThickness: document.getElementById('input-thickness'),
+            valThickness: document.getElementById('val-thickness'),
             btnProcessQueue: document.getElementById('btn-process-queue'),
 
             btnAddFrames: document.getElementById('btn-add-frames'),
@@ -407,8 +424,15 @@
                 elements.valThreshold.innerText = e.target.value;
             });
 
+            elements.inputThickness.addEventListener('input', (e) => {
+                AppState.settings.thickness = e.target.value;
+                elements.valThickness.innerText = `${e.target.value}px`;
+                applyThicknessToActiveSvg();
+            });
+
             elements.btnAddPair.addEventListener('click', addStylePair);
             
+            setupTimelineDragAndDrop();
             renderStylePairs();
         }
 
@@ -515,8 +539,29 @@
 
         // --- Timeline & Queue Management ---
         elements.btnAddFrames.addEventListener('click', () => elements.fileAddFrames.click());
-        elements.fileAddFrames.addEventListener('change', async (e) => {
+        elements.fileAddFrames.addEventListener('change', (e) => {
             const files = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
+            handleRoughFiles(files);
+        });
+
+        function setupTimelineDragAndDrop() {
+            const track = elements.timelineTrack;
+            track.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                track.classList.add('dragover-timeline');
+            });
+            track.addEventListener('dragleave', () => track.classList.remove('dragover-timeline'));
+            track.addEventListener('drop', (e) => {
+                e.preventDefault();
+                track.classList.remove('dragover-timeline');
+                if (e.dataTransfer.files.length) {
+                    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+                    handleRoughFiles(files);
+                }
+            });
+        }
+
+        async function handleRoughFiles(files) {
             if(files.length === 0) return;
             
             elements.timelineEmpty.style.display = 'none';
@@ -529,11 +574,11 @@
                     name: files[i].name,
                     base64Rough: base64,
                     svgOutput: null,
-                    status: 'pending' // pending, processing, done, error
+                    status: 'pending'
                 });
             }
             renderTimeline();
-        });
+        }
 
         elements.btnClearQueue.addEventListener('click', () => {
             if(AppState.isProcessing) return showModal("Warning", "Cannot clear queue while processing.");
@@ -619,6 +664,35 @@
             elements.canvasStatus.innerHTML = `Viewing: <strong>${frame.name}</strong> <span class="uppercase text-[10px] ml-2 px-1.5 py-0.5 rounded border" style="border-color: var(--border-color)">${frame.status}</span>`;
         }
 
+        function applyThicknessToActiveSvg() {
+            const frame = AppState.frames.find(f => f.id === AppState.activeFrameId);
+            if (!frame || !frame.svgOutput) return;
+            
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(frame.svgOutput, "image/svg+xml");
+            const paths = doc.querySelectorAll('path');
+            paths.forEach(p => {
+                p.setAttribute('stroke', '#000000');
+                p.setAttribute('stroke-width', AppState.settings.thickness);
+                p.setAttribute('stroke-linejoin', 'round');
+            });
+            frame.svgOutput = new XMLSerializer().serializeToString(doc);
+            elements.activeSvgContainer.innerHTML = frame.svgOutput;
+        }
+
+        function applyThicknessToSvgString(svgString) {
+            if (AppState.settings.thickness == 0) return svgString;
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(svgString, "image/svg+xml");
+            const paths = doc.querySelectorAll('path');
+            paths.forEach(p => {
+                p.setAttribute('stroke', '#000000');
+                p.setAttribute('stroke-width', AppState.settings.thickness);
+                p.setAttribute('stroke-linejoin', 'round');
+            });
+            return new XMLSerializer().serializeToString(doc);
+        }
+
         elements.btnCopySvg.addEventListener('click', () => {
             const frame = AppState.frames.find(f => f.id === AppState.activeFrameId);
             if(frame && frame.svgOutput) {
@@ -644,12 +718,16 @@
             frame.status = 'processing';
             if(AppState.activeFrameId === frame.id) {
                 elements.canvasLoading.style.display = 'flex';
-                elements.loadingText.innerText = "Generating AI Raster...";
+                elements.loadingText.innerText = AppState.apiKey ? "Generating AI Raster..." : "Tracing Rough Frame...";
                 updateCanvasView();
             }
             renderTimeline();
 
             try {
+                if (!AppState.apiKey) {
+                    throw new Error("NO_API_KEY");
+                }
+
                 // 1. RASTER GENERATION (Gemini API: gemini-3.1-flash-image-preview)
                 const targetMime = getMimeType(frame.base64Rough);
                 const targetData = getBase64DataOnly(frame.base64Rough);
@@ -714,35 +792,30 @@
                 }
 
                 // 2. VECTORIZATION (ImageTracer.js simulating server-side vector engine)
-                const svgCode = await rasterToVector(aiRasterBase64);
+                let svgCode = await rasterToVector(aiRasterBase64);
+                svgCode = applyThicknessToSvgString(svgCode);
                 
                 frame.svgOutput = svgCode;
                 frame.status = 'done';
 
             } catch (error) {
-                if (error.message.includes("QUOTA_ERROR")) {
-                    console.warn("Gemini API Quota Exceeded. Bypassing AI and falling back to local ImageTracer...");
-                    frame.status = 'done'; // Mark as done to show the fallback SVG
-                    showModal(
-                        "API Billing Required", 
-                        "Google AI Studio sets the Image Generation quota to 0 on the Free Tier. To use the AI raster engine, you must enable Pay-As-You-Go billing in your Google Cloud account.\n\nTo let you test the app anyway, we bypassed the AI step and directly traced your rough frame into a vector SVG!"
-                    );
-                    
-                    // Fallback: Trace the original rough sketch so the user sees the engine working
-                    if(AppState.activeFrameId === frame.id) {
-                        elements.loadingText.innerText = "Fallback Tracing...";
-                    }
-                    try {
-                        const svgCode = await rasterToVector(frame.base64Rough);
-                        frame.svgOutput = svgCode;
-                    } catch(traceErr) {
-                        console.error("Fallback trace error:", traceErr);
-                        frame.status = 'error';
-                    }
-                } else {
-                    console.error("Standard processing error:", error);
+                if (error.message !== "NO_API_KEY") {
+                    console.warn("AI Generation skipped or failed:", error.message);
+                    AppState.apiFailedFlag = true;
+                }
+                
+                // FALLBACK: Always vectorize the rough frame if AI fails or key is missing
+                if(AppState.activeFrameId === frame.id) {
+                    elements.loadingText.innerText = "Fallback Vector Tracing...";
+                }
+                try {
+                    let svgCode = await rasterToVector(frame.base64Rough);
+                    svgCode = applyThicknessToSvgString(svgCode);
+                    frame.svgOutput = svgCode;
+                    frame.status = 'done'; // Mark as done since we successfully traced the fallback
+                } catch(traceErr) {
+                    console.warn("Fallback trace error:", traceErr.message);
                     frame.status = 'error';
-                    showModal("Processing Error", `Failed to process ${frame.name}: ${error.message.replace('QUOTA_ERROR|', '')}`);
                 }
             }
 
@@ -782,15 +855,16 @@
         async function runQueue() {
             if(AppState.isProcessing) return;
             
-            if(!AppState.apiKey) return showModal("API Key Required", "Please enter your Google Gemini API Key in the top right to enable the AI engine.");
-            
             const hasValidPair = AppState.stylePairs.some(p => p.sketch && p.clean);
-            if(!hasValidPair) return showModal("Context Required", "Please upload at least one complete Sketch & Clean Context Pair on the left panel so the AI understands your line style.");
+            if(!hasValidPair && AppState.apiKey) {
+                 return showModal("Context Required", "Please upload at least one complete Sketch & Clean Context Pair on the left panel so the AI understands your line style.");
+            }
 
             const pendingFrames = AppState.frames.filter(f => f.status === 'pending' || f.status === 'error');
             if(pendingFrames.length === 0) return showModal("Queue Empty", "No pending frames to process. Upload roughs to the timeline below.");
 
             AppState.isProcessing = true;
+            AppState.apiFailedFlag = false;
             elements.btnProcessQueue.innerHTML = '<i class="ph ph-circle-notch animate-spin text-xl"></i> Processing Batch...';
             elements.btnProcessQueue.classList.replace('bg-brand-600', 'bg-brand-800');
             elements.btnProcessQueue.classList.replace('hover:bg-brand-500', 'hover:bg-brand-800');
@@ -803,12 +877,11 @@
                 selectFrame(frame.id);
                 await processFrame(frame);
 
-                // Stop the queue if we hit the billing/quota error so we don't spam the API or modals
                 if (frame.status === 'error' || (frame.status === 'done' && elements.modal.classList.contains('active'))) {
                     break; 
                 }
 
-                if (i < pendingFrames.length - 1) {
+                if (AppState.apiKey && i < pendingFrames.length - 1 && !AppState.apiFailedFlag) {
                     elements.canvasStatus.innerHTML = `<span class="text-brand-500 font-bold"><i class="ph ph-clock mr-1"></i> API Cooldown (6.5s) to prevent limits...</span>`;
                     await new Promise(resolve => setTimeout(resolve, RATE_LIMIT_DELAY_MS));
                 }
@@ -818,7 +891,14 @@
             elements.btnProcessQueue.innerHTML = '<i class="ph ph-play-circle text-xl"></i> Run Batch Queue';
             elements.btnProcessQueue.classList.replace('bg-brand-800', 'bg-brand-600');
             elements.btnProcessQueue.classList.replace('hover:bg-brand-800', 'hover:bg-brand-500');
-            showModal("Batch Complete", "All frames in the queue have been successfully vectorized.");
+            
+            if (AppState.apiFailedFlag) {
+                showModal("Batch Complete (Fallback Used)", "All frames have been vectorized! Note: The AI enhancement step was skipped due to API limitations or invalid key, so the original rough frames were directly traced.");
+            } else if (!AppState.apiKey) {
+                showModal("Batch Complete (Direct Trace)", "All frames have been vectorized! (AI enhancement was skipped because no API key was provided).");
+            } else {
+                showModal("Batch Complete", "All frames in the queue have been successfully AI-enhanced and vectorized.");
+            }
         }
 
         elements.btnProcessQueue.addEventListener('click', runQueue);
