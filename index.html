@@ -694,7 +694,14 @@
 
                 const result = await response.json();
                 
-                if(!response.ok) throw new Error(result.error?.message || "API Error");
+                if(!response.ok) {
+                    const errMsg = result.error?.message || "API Error";
+                    // Catch the specific 0-limit quota error for free tier image generation
+                    if (errMsg.includes("limit: 0") || errMsg.includes("Quota exceeded")) {
+                        throw new Error("QUOTA_ERROR|" + errMsg);
+                    }
+                    throw new Error(errMsg);
+                }
 
                 const aiPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
                 if (!aiPart) throw new Error("Model did not return an image.");
@@ -713,9 +720,30 @@
                 frame.status = 'done';
 
             } catch (error) {
-                console.error(error);
-                frame.status = 'error';
-                showModal("Processing Error", `Failed to process ${frame.name}: ${error.message}`);
+                if (error.message.includes("QUOTA_ERROR")) {
+                    console.warn("Gemini API Quota Exceeded. Bypassing AI and falling back to local ImageTracer...");
+                    frame.status = 'done'; // Mark as done to show the fallback SVG
+                    showModal(
+                        "API Billing Required", 
+                        "Google AI Studio sets the Image Generation quota to 0 on the Free Tier. To use the AI raster engine, you must enable Pay-As-You-Go billing in your Google Cloud account.\n\nTo let you test the app anyway, we bypassed the AI step and directly traced your rough frame into a vector SVG!"
+                    );
+                    
+                    // Fallback: Trace the original rough sketch so the user sees the engine working
+                    if(AppState.activeFrameId === frame.id) {
+                        elements.loadingText.innerText = "Fallback Tracing...";
+                    }
+                    try {
+                        const svgCode = await rasterToVector(frame.base64Rough);
+                        frame.svgOutput = svgCode;
+                    } catch(traceErr) {
+                        console.error("Fallback trace error:", traceErr);
+                        frame.status = 'error';
+                    }
+                } else {
+                    console.error("Standard processing error:", error);
+                    frame.status = 'error';
+                    showModal("Processing Error", `Failed to process ${frame.name}: ${error.message.replace('QUOTA_ERROR|', '')}`);
+                }
             }
 
             if(AppState.activeFrameId === frame.id) {
@@ -742,6 +770,7 @@
                     base64Image,
                     function(svgstr){
                         let cleanSvg = svgstr.replace('<svg ', '<svg preserveAspectRatio="xMidYMid meet" ');
+                        cleanSvg = cleanSvg.replace(/(<svg[^>]*>)/, '$1\n<rect width="100%" height="100%" fill="#ffffff"/>');
                         resolve(cleanSvg);
                     },
                     options
@@ -773,6 +802,11 @@
                 const frame = pendingFrames[i];
                 selectFrame(frame.id);
                 await processFrame(frame);
+
+                // Stop the queue if we hit the billing/quota error so we don't spam the API or modals
+                if (frame.status === 'error' || (frame.status === 'done' && elements.modal.classList.contains('active'))) {
+                    break; 
+                }
 
                 if (i < pendingFrames.length - 1) {
                     elements.canvasStatus.innerHTML = `<span class="text-brand-500 font-bold"><i class="ph ph-clock mr-1"></i> API Cooldown (6.5s) to prevent limits...</span>`;
