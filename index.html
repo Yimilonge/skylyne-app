@@ -14,7 +14,7 @@
                 extend: {
                     colors: {
                         brand: {
-                            400: '#818cf8', // Bluish Purple (Indigo)
+                            400: '#818cf8',
                             500: '#6366f1',
                             600: '#4f46e5',
                             700: '#4338ca',
@@ -28,12 +28,9 @@
         }
     </script>
     
-    <!-- Phosphor Icons for flat, 1.5px stroke minimalist icons -->
+    <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     
-    <!-- ImageTracer.js for Step 2: Raster to SVG Vectorization -->
-    <script src="https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.min.js"></script>
-
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -95,13 +92,11 @@
             transition: background-color 0.3s;
         }
 
-        /* Scrollbar Styling for dense data displays */
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: var(--bg-header); }
         ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--text-main); }
 
-        /* SVG Viewport Styling */
         .svg-container svg {
             width: 100%;
             height: 100%;
@@ -112,7 +107,7 @@
             transition: border-color 0.2s, background-color 0.2s, color 0.2s;
         }
         .upload-zone.dragover {
-            border-color: #4f46e5 !important; /* Brand Bluish Purple */
+            border-color: #4f46e5 !important; 
             background-color: rgba(79, 70, 229, 0.1) !important;
             color: #4f46e5 !important;
         }
@@ -122,7 +117,6 @@
             background-color: rgba(79, 70, 229, 0.05) !important;
         }
 
-        /* Checkerboard for transparent SVG previews */
         .pattern-checkerboard {
             background-image: linear-gradient(45deg, var(--checker-1) 25%, var(--checker-2) 25%), 
                               linear-gradient(-45deg, var(--checker-1) 25%, var(--checker-2) 25%), 
@@ -133,17 +127,14 @@
             transition: background-image 0.3s;
         }
 
-        /* Custom Modal */
         #custom-modal { display: none; backdrop-filter: blur(4px); }
         #custom-modal.active { display: flex; }
     </style>
 </head>
 <body class="h-screen w-screen flex flex-col">
 
-    <!-- Top Navigation / Toolbar -->
     <header class="h-14 border-b flex items-center justify-between px-4 shrink-0 panel-header">
         <div class="flex items-center gap-3">
-            <!-- Provided Custom SVG Logo (Responsive to Theme) -->
             <div id="skylyne-logo" class="h-7 flex items-center justify-center text-brand-700 dark:text-white transition-colors">
                 <svg viewBox="0 0 373 88" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-full w-auto">
                     <path d="M27.1289 87.0117C21.2305 87.0117 16.2891 86.0156 12.3047 84.0234C8.32031 82.0312 5.3125 79.1992 3.28125 75.5273C1.25 71.8555 0.175781 67.5195 0.0585938 62.5195L0 60.293H18.2812L18.3398 62.4609C18.457 64.3359 18.8672 65.918 19.5703 67.207C20.3125 68.457 21.3086 69.3945 22.5586 70.0195C23.8086 70.6445 25.2734 70.957 26.9531 70.957C28.5547 70.957 29.9219 70.6641 31.0547 70.0781C32.2266 69.4531 33.125 68.6133 33.75 67.5586C34.375 66.5039 34.6875 65.293 34.6875 63.9258V63.8086C34.6875 61.4258 33.9062 59.375 32.3438 57.6562C30.8203 55.9375 28.0859 54.082 24.1406 52.0898L18.0469 48.9844C12.3438 46.1328 8.02734 42.793 5.09766 38.9648C2.16797 35.1367 0.703125 30.293 0.703125 24.4336V24.3164C0.703125 19.4727 1.77734 15.2344 3.92578 11.6016C6.11328 7.92969 9.17969 5.07813 13.125 3.04688C17.0703 1.01562 21.7383 0 27.1289 0C32.9102 0 37.6758 1.05469 41.4258 3.16406C45.2148 5.23437 48.0664 8.10547 49.9805 11.7773C51.8945 15.4492 52.8906 19.6484 52.9688 24.375L53.0273 26.7188H34.7461V24.5508C34.668 22.7148 34.3164 21.1719 33.6914 19.9219C33.1055 18.6328 32.2656 17.6758 31.1719 17.0508C30.1172 16.3867 28.8086 16.0547 27.2461 16.0547C25.7617 16.0547 24.4922 16.3672 23.4375 16.9922C22.3828 17.6172 21.5625 18.4766 20.9766 19.5703C20.4297 20.6641 20.1562 21.9336 20.1562 23.3789V23.4375C20.1562 25.7031 20.8398 27.6172 22.207 29.1797C23.5742 30.7031 25.8789 32.2656 29.1211 33.8672L35.2734 36.9141C39.8047 39.2578 43.457 41.6406 46.2305 44.0625C49.043 46.4844 51.0742 49.1406 52.3242 52.0312C53.5742 54.9219 54.1992 58.2617 54.1992 62.0508V62.168C54.1992 67.207 53.1055 71.6016 50.918 75.3516C48.7305 79.0625 45.6055 81.9336 41.543 83.9648C37.5195 85.9961 32.7148 87.0117 27.1289 87.0117ZM73.5398 67.793V34.5703H76.1766L93.9891 1.23047H114.438L91.4695 42.9492H86.7234L73.5398 67.793ZM56.1961 85.7812V1.23047H75.7664V85.7812H56.1961ZM94.6922 85.7812L76.118 44.707L89.8875 31.4648L114.966 85.7812H94.6922ZM131.963 85.7812V58.8867L111.982 1.23047H131.494L141.572 36.9727H141.923L152.002 1.23047H171.513L151.474 58.8867V85.7812H131.963ZM172.631 85.7812V1.23047H192.202V69.3164H216.518V85.7812H172.631ZM225.605 85.7812V58.8867L205.624 1.23047H225.136L235.214 36.9727H235.566L245.644 1.23047H265.155L245.116 58.8867V85.7812H225.605ZM266.273 85.7812V1.23047H286.195L310.688 61.4062L301.84 52.3242H307.113L307.055 1.23047H324.281V85.7812H304.77L279.867 25.6641L288.715 34.7461H283.441L283.5 85.7812H266.273ZM328.153 85.7812V1.23047H372.919V17.6953H347.723V35.625H371.63V50.8008H347.723V69.3164H372.919V85.7812H328.153Z" fill="currentColor"/>
@@ -158,43 +149,35 @@
                 <i class="ph ph-key" style="color: var(--text-muted)"></i>
                 <input type="password" id="api-key-input" placeholder="Google Gemini API Key" class="bg-transparent text-xs focus:outline-none w-56" style="color: var(--text-main);">
             </div>
-            <!-- Accent Green Button -->
             <button id="btn-save-key" class="text-xs bg-brand-600 hover:bg-brand-500 text-white px-4 py-1.5 rounded transition shadow-md shadow-brand-500/20 font-medium">
                 Save Key
             </button>
         </div>
     </header>
 
-    <!-- Main Workspace -->
     <div class="flex-1 flex overflow-hidden">
         
-        <!-- Left Panel: Context Pairs -->
         <aside class="w-80 panel flex flex-col shrink-0 relative z-10 m-2 rounded-lg">
             <div class="panel-header px-4 py-3 flex justify-between items-center rounded-t-lg">
                 <span>Style Context Pairs</span>
-                <!-- Green Text Button -->
                 <button id="btn-add-pair" class="text-brand-600 dark:text-brand-400 hover:text-brand-500 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1 transition">
                     <i class="ph ph-plus-circle text-sm"></i> Add Pair
                 </button>
             </div>
             
             <div class="p-3 space-y-4 overflow-y-auto flex-1" id="style-pairs-container">
-                <!-- Dynamically injected Sketch/Finished pairs go here -->
             </div>
             
-            <!-- Pipeline Info -->
             <div class="p-3 border-t" style="border-color: var(--border-color);">
                 <div class="text-xs p-3 rounded-lg border shadow-sm" style="background-color: var(--bg-header); border-color: var(--border-color); color: var(--text-muted);">
                     <p class="flex items-center gap-1 font-semibold" style="color: var(--text-main)"><i class="ph ph-cpu text-brand-500 text-lg"></i> <strong>Pipeline Engine:</strong></p>
-                    <p class="mt-2">1. AI generates clean raster matching your Context Pairs.</p>
-                    <p class="mt-1">2. Tracing engine converts to pure SVG vector paths.</p>
+                    <p class="mt-2">1. AI generates clean raster based on Context.</p>
+                    <p class="mt-1">2. <strong>Centerline Engine</strong> extracts pure paths.</p>
                 </div>
             </div>
         </aside>
 
-        <!-- Center Canvas: Active Frame Preview -->
         <main class="flex-1 canvas-bg flex flex-col relative m-2 mt-2 mb-2 ml-0 rounded-lg overflow-hidden border" style="border-color: var(--border-color)">
-            <!-- Toolbar for Canvas -->
             <div class="h-10 border-b flex items-center px-4 gap-4 text-xs panel-header shrink-0 bg-white dark:bg-[#262626]">
                 <button class="hover:text-brand-500 transition flex items-center gap-1" style="color: var(--text-muted)"><i class="ph ph-magnifying-glass-plus text-sm"></i> Zoom In</button>
                 <button class="hover:text-brand-500 transition flex items-center gap-1" style="color: var(--text-muted)"><i class="ph ph-magnifying-glass-minus text-sm"></i> Zoom Out</button>
@@ -202,9 +185,7 @@
                 <span id="canvas-status" style="color: var(--text-muted)">Idle - Waiting for frames</span>
             </div>
 
-            <!-- Split View: Rough vs SVG -->
             <div class="flex-1 flex overflow-hidden p-4 gap-4">
-                <!-- Rough Input View -->
                 <div class="flex-1 panel rounded-lg flex flex-col overflow-hidden">
                     <div class="panel-header px-4 py-2 flex justify-between">
                         <span>Original Rough</span>
@@ -214,12 +195,11 @@
                     </div>
                 </div>
 
-                <!-- SVG Output View -->
                 <div class="flex-1 panel rounded-lg flex flex-col overflow-hidden relative border-2 border-brand-500/20">
                     <div class="panel-header px-4 py-2 flex justify-between items-center bg-brand-500/10 border-b-brand-500/20">
-                        <span class="font-bold text-brand-700 dark:text-brand-400">Vector Output (SVG)</span>
+                        <span class="font-bold text-brand-700 dark:text-brand-400">Pure Line Vector (Centerline)</span>
                         <button id="btn-copy-svg" class="text-brand-600 dark:text-brand-400 hover:text-brand-500 transition flex items-center gap-1 text-[10px] uppercase font-bold" title="Copy SVG Code">
-                            <i class="ph ph-copy text-sm"></i> Copy SVG
+                            <i class="ph ph-copy text-sm"></i> Copy XML SVG
                         </button>
                     </div>
                     <div class="flex-1 relative flex items-center justify-center overflow-hidden p-4 pattern-checkerboard bg-white">
@@ -227,7 +207,6 @@
                             <span class="text-xs font-medium" style="color: var(--text-muted)">No output generated yet.</span>
                         </div>
                         
-                        <!-- Overlay Loading -->
                         <div id="canvas-loading" class="absolute inset-0 backdrop-blur-sm hidden flex-col items-center justify-center z-10 transition-all" style="background-color: rgba(26, 26, 26, 0.75);">
                             <i class="ph ph-circle-notch animate-spin text-5xl text-brand-500 mb-3 drop-shadow-md"></i>
                             <span id="loading-text" class="text-sm font-semibold text-brand-400 tracking-wider">Generating Raster...</span>
@@ -237,23 +216,22 @@
             </div>
         </main>
 
-        <!-- Right Panel: Job Settings -->
         <aside class="w-64 panel flex flex-col shrink-0 relative z-10 m-2 ml-0 rounded-lg">
             <div class="panel-header px-4 py-3 rounded-t-lg">Vector Settings</div>
             <div class="p-4 space-y-6 overflow-y-auto">
                 
                 <div>
                     <label class="flex justify-between text-xs mb-2 font-medium" style="color: var(--text-main)">
-                        <span>Vector Smoothing</span>
-                        <span id="val-smoothing" class="text-brand-600 dark:text-brand-400">50%</span>
+                        <span>Path Smoothing (Epsilon)</span>
+                        <span id="val-smoothing" class="text-brand-600 dark:text-brand-400">50</span>
                     </label>
                     <input type="range" id="input-smoothing" min="0" max="100" value="50" class="w-full accent-brand-500 cursor-pointer">
-                    <p class="text-[10px] mt-1" style="color: var(--text-muted)">Controls curve fitting tolerance.</p>
+                    <p class="text-[10px] mt-1" style="color: var(--text-muted)">Simplifies nodes on the centerline.</p>
                 </div>
 
                 <div>
                     <label class="flex justify-between text-xs mb-2 font-medium" style="color: var(--text-main)">
-                        <span>Line Threshold</span>
+                        <span>Extraction Threshold</span>
                         <span id="val-threshold" class="text-brand-600 dark:text-brand-400">128</span>
                     </label>
                     <input type="range" id="input-threshold" min="1" max="255" value="128" class="w-full accent-brand-500 cursor-pointer">
@@ -262,11 +240,11 @@
 
                 <div>
                     <label class="flex justify-between text-xs mb-2 font-medium mt-4" style="color: var(--text-main)">
-                        <span>Line Thickness</span>
-                        <span id="val-thickness" class="text-brand-600 dark:text-brand-400">0px</span>
+                        <span>Stroke Thickness</span>
+                        <span id="val-thickness" class="text-brand-600 dark:text-brand-400">2.0px</span>
                     </label>
-                    <input type="range" id="input-thickness" min="0" max="10" step="0.5" value="0" class="w-full accent-brand-500 cursor-pointer">
-                    <p class="text-[10px] mt-1" style="color: var(--text-muted)">Adds an adjustable stroke to vector paths.</p>
+                    <input type="range" id="input-thickness" min="0.5" max="10" step="0.5" value="2" class="w-full accent-brand-500 cursor-pointer">
+                    <p class="text-[10px] mt-1" style="color: var(--text-muted)">Thickness of the single vector line.</p>
                 </div>
                 
                 <div class="pt-6 border-t" style="border-color: var(--border-color)">
@@ -280,7 +258,6 @@
         </aside>
     </div>
 
-    <!-- Bottom Panel: Timeline / Batch Queue -->
     <footer class="h-52 panel flex flex-col shrink-0 z-20">
         <div class="panel-header px-4 py-2 flex justify-between items-center border-t-0 shadow-sm z-10">
             <div class="flex items-center gap-3">
@@ -297,9 +274,7 @@
             </div>
         </div>
         
-        <!-- Timeline track -->
         <div class="flex-1 canvas-bg overflow-x-auto overflow-y-hidden flex items-center px-4 gap-3 relative" id="timeline-track">
-            <!-- Frames will be injected here -->
             <div id="timeline-empty" class="absolute inset-0 flex flex-col items-center justify-center text-sm" style="color: var(--text-muted)">
                 <i class="ph ph-images text-4xl mb-2 opacity-50"></i>
                 <p>Upload rough frames to begin batch processing.</p>
@@ -307,7 +282,6 @@
         </div>
     </footer>
 
-    <!-- Custom Modal UI -->
     <div id="custom-modal" class="fixed inset-0 z-50 flex items-center justify-center" style="background-color: rgba(0,0,0,0.6);">
         <div class="panel rounded-xl p-6 max-w-sm w-full shadow-2xl transform transition-all border border-brand-500/20">
             <h3 id="modal-title" class="text-lg font-bold mb-2 flex items-center gap-2" style="color: var(--text-main)">
@@ -331,11 +305,10 @@
             frames: [], 
             isProcessing: false,
             activeFrameId: null,
-            settings: { smoothing: 50, threshold: 128, thickness: 0 },
+            settings: { smoothing: 50, threshold: 128, thickness: 2 },
             apiFailedFlag: false
         };
 
-        // --- DOM Elements ---
         const elements = {
             apiKeyInput: document.getElementById('api-key-input'),
             btnSaveKey: document.getElementById('btn-save-key'),
@@ -372,7 +345,6 @@
             modalBtnClose: document.getElementById('modal-btn-close')
         };
 
-        // --- Utilities ---
         function showModal(title, message) {
             elements.modalTitle.innerHTML = `<i class="ph ph-info text-brand-500"></i> ${title}`;
             elements.modalMessage.innerText = message;
@@ -392,7 +364,6 @@
         const getBase64DataOnly = (dataUrl) => dataUrl ? dataUrl.split(',')[1] : null;
         const getMimeType = (dataUrl) => dataUrl ? dataUrl.split(';')[0].split(':')[1] : null;
 
-        // --- Initialization & Theme ---
         function init() {
             elements.themeToggle.addEventListener('click', () => {
                 const body = document.body;
@@ -417,7 +388,8 @@
 
             elements.inputSmoothing.addEventListener('input', (e) => {
                 AppState.settings.smoothing = e.target.value;
-                elements.valSmoothing.innerText = `${e.target.value}%`;
+                elements.valSmoothing.innerText = `${e.target.value}`;
+                renderActiveSvgFromPaths();
             });
             elements.inputThreshold.addEventListener('input', (e) => {
                 AppState.settings.threshold = e.target.value;
@@ -427,7 +399,7 @@
             elements.inputThickness.addEventListener('input', (e) => {
                 AppState.settings.thickness = e.target.value;
                 elements.valThickness.innerText = `${e.target.value}px`;
-                applyThicknessToActiveSvg();
+                renderActiveSvgFromPaths();
             });
 
             elements.btnAddPair.addEventListener('click', addStylePair);
@@ -436,7 +408,6 @@
             renderStylePairs();
         }
 
-        // --- Context Pairs Management ---
         function addStylePair() {
             if(AppState.stylePairs.length >= AppState.maxPairs) {
                 return showModal("Limit Reached", `Maximum of ${AppState.maxPairs} style context pairs allowed to prevent exceeding prompt token limits.`);
@@ -466,7 +437,6 @@
                         ${index > 0 ? `<button onclick="removeStylePair('${pair.id}')" class="text-red-500 hover:text-red-400 text-lg transition"><i class="ph ph-x-circle"></i></button>` : ''}
                     </div>
                     <div class="grid grid-cols-2 gap-3">
-                        <!-- Sketch -->
                         <div>
                             <label class="block text-[10px] text-center mb-1.5 uppercase tracking-wide font-semibold" style="color: var(--text-muted)">Rough Sketch</label>
                             <div id="drop-${pair.id}-sketch" class="upload-zone h-20 border-2 border-dashed rounded-md flex flex-col items-center justify-center cursor-pointer relative overflow-hidden group" style="border-color: var(--border-color); background-color: var(--bg-header);">
@@ -478,7 +448,6 @@
                                 <input type="file" id="file-${pair.id}-sketch" class="hidden" accept="image/*">
                             </div>
                         </div>
-                        <!-- Clean -->
                         <div>
                             <label class="block text-[10px] text-center mb-1.5 uppercase tracking-wide font-semibold" style="color: var(--text-muted)">Clean Vector</label>
                             <div id="drop-${pair.id}-clean" class="upload-zone h-20 border-2 border-dashed rounded-md flex flex-col items-center justify-center cursor-pointer relative overflow-hidden group" style="border-color: var(--border-color); background-color: var(--bg-header);">
@@ -494,7 +463,6 @@
                 `;
                 elements.stylePairsContainer.appendChild(pairDiv);
                 
-                // Attach event listeners for drop zones
                 setupDropZone(
                     document.getElementById(`drop-${pair.id}-sketch`),
                     document.getElementById(`file-${pair.id}-sketch`),
@@ -537,7 +505,6 @@
             }
         }
 
-        // --- Timeline & Queue Management ---
         elements.btnAddFrames.addEventListener('click', () => elements.fileAddFrames.click());
         elements.fileAddFrames.addEventListener('change', (e) => {
             const files = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
@@ -563,7 +530,6 @@
 
         async function handleRoughFiles(files) {
             if(files.length === 0) return;
-            
             elements.timelineEmpty.style.display = 'none';
 
             for (let i = 0; i < files.length; i++) {
@@ -573,6 +539,9 @@
                     id: frameId,
                     name: files[i].name,
                     base64Rough: base64,
+                    rawPaths: null,
+                    canvasWidth: 800,
+                    canvasHeight: 600,
                     svgOutput: null,
                     status: 'pending'
                 });
@@ -642,6 +611,89 @@
             updateCanvasView();
         }
 
+        // --- Custom Centerline Vectorizer & SVG Builder ---
+
+        function generateSvgString(frame) {
+            if(!frame.rawPaths) return null;
+
+            const w = frame.canvasWidth;
+            const h = frame.canvasHeight;
+            const thickness = parseFloat(AppState.settings.thickness).toFixed(2);
+            // Map 0-100 smoothing to an RDP epsilon of 0.5 to 5.0
+            const epsilon = 0.5 + (parseFloat(AppState.settings.smoothing) / 100) * 4.5;
+            
+            let pathsHtml = "";
+            
+            // Helper function: calculates the angle of a turn between 3 points (in radians)
+            const getTurnAngle = (p1, p2, p3) => {
+                const a1 = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+                const a2 = Math.atan2(p3.y - p2.y, p3.x - p2.x);
+                let diff = Math.abs(a2 - a1);
+                if (diff > Math.PI) diff = 2 * Math.PI - diff;
+                return diff; 
+            };
+
+            frame.rawPaths.forEach(path => {
+                let simplified = rdp(path, epsilon);
+                if(simplified.length < 2) return;
+                
+                let d = `M${simplified[0].x.toFixed(2)},${simplified[0].y.toFixed(2)}`;
+                
+                if (simplified.length === 2) {
+                    d += ` L${simplified[1].x.toFixed(2)},${simplified[1].y.toFixed(2)}`;
+                } else {
+                    const tension = 0.2; 
+                    const cornerThreshold = 0.8; // ~45 degrees. Turn angles greater than this will remain sharp.
+                    
+                    for (let i = 0; i < simplified.length - 1; i++) {
+                        const p0 = i > 0 ? simplified[i - 1] : simplified[0];
+                        const p1 = simplified[i];
+                        const p2 = simplified[i + 1];
+                        const p3 = i !== simplified.length - 2 ? simplified[i + 2] : p2;
+                        
+                        let isSharpCorner = false;
+                        
+                        // Detect if leaving a sharp corner or approaching a sharp corner
+                        if (i > 0 && getTurnAngle(p0, p1, p2) > cornerThreshold) {
+                            isSharpCorner = true;
+                        }
+                        if (i < simplified.length - 2 && getTurnAngle(p1, p2, p3) > cornerThreshold) {
+                            isSharpCorner = true;
+                        }
+                        
+                        // If a sharp corner is detected, break the curve and use a straight line
+                        if (isSharpCorner) {
+                            d += ` L${p2.x.toFixed(2)},${p2.y.toFixed(2)}`;
+                        } else {
+                            // Otherwise, apply smooth cubic bezier interpolation
+                            const cp1x = p1.x + (p2.x - p0.x) * tension;
+                            const cp1y = p1.y + (p2.y - p0.y) * tension;
+                            const cp2x = p2.x - (p3.x - p1.x) * tension;
+                            const cp2y = p2.y - (p3.y - p1.y) * tension;
+                            
+                            d += ` C${cp1x.toFixed(2)},${cp1y.toFixed(2)} ${cp2x.toFixed(2)},${cp2y.toFixed(2)} ${p2.x.toFixed(2)},${p2.y.toFixed(2)}`;
+                        }
+                    }
+                }
+                
+                pathsHtml += `\n<path d="${d}" fill="none" stroke="rgb(0, 0, 0)" stroke-width="${thickness}" stroke-opacity="1.00" stroke-linejoin="round"/>`;
+            });
+
+            const xmlWrapper = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n`;
+            const svgContent = `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">\n<rect width="100%" height="100%" fill="#ffffff"/>\n<g stroke-linecap="round" id="3">${pathsHtml}\n</g>\n</svg>`;
+            
+            return { raw: svgContent, xml: xmlWrapper + svgContent };
+        }
+
+        function renderActiveSvgFromPaths() {
+            const frame = AppState.frames.find(f => f.id === AppState.activeFrameId);
+            if (!frame || !frame.rawPaths) return;
+            
+            const result = generateSvgString(frame);
+            frame.svgOutput = result.xml;
+            elements.activeSvgContainer.innerHTML = result.raw; // inject without XML wrapper to avoid DOM error
+        }
+
         function updateCanvasView() {
             const frame = AppState.frames.find(f => f.id === AppState.activeFrameId);
             if(!frame) {
@@ -655,8 +707,9 @@
             elements.activeRoughImg.src = frame.base64Rough;
             elements.activeRoughImg.classList.remove('opacity-50');
 
-            if (frame.svgOutput) {
-                elements.activeSvgContainer.innerHTML = frame.svgOutput;
+            if (frame.svgOutput && frame.rawPaths) {
+                const result = generateSvgString(frame);
+                elements.activeSvgContainer.innerHTML = result.raw;
             } else {
                 elements.activeSvgContainer.innerHTML = '<span class="text-xs font-medium" style="color: var(--text-muted)">Awaiting processing...</span>';
             }
@@ -664,45 +717,16 @@
             elements.canvasStatus.innerHTML = `Viewing: <strong>${frame.name}</strong> <span class="uppercase text-[10px] ml-2 px-1.5 py-0.5 rounded border" style="border-color: var(--border-color)">${frame.status}</span>`;
         }
 
-        function applyThicknessToActiveSvg() {
-            const frame = AppState.frames.find(f => f.id === AppState.activeFrameId);
-            if (!frame || !frame.svgOutput) return;
-            
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(frame.svgOutput, "image/svg+xml");
-            const paths = doc.querySelectorAll('path');
-            paths.forEach(p => {
-                p.setAttribute('stroke', '#000000');
-                p.setAttribute('stroke-width', AppState.settings.thickness);
-                p.setAttribute('stroke-linejoin', 'round');
-            });
-            frame.svgOutput = new XMLSerializer().serializeToString(doc);
-            elements.activeSvgContainer.innerHTML = frame.svgOutput;
-        }
-
-        function applyThicknessToSvgString(svgString) {
-            if (AppState.settings.thickness == 0) return svgString;
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(svgString, "image/svg+xml");
-            const paths = doc.querySelectorAll('path');
-            paths.forEach(p => {
-                p.setAttribute('stroke', '#000000');
-                p.setAttribute('stroke-width', AppState.settings.thickness);
-                p.setAttribute('stroke-linejoin', 'round');
-            });
-            return new XMLSerializer().serializeToString(doc);
-        }
-
         elements.btnCopySvg.addEventListener('click', () => {
             const frame = AppState.frames.find(f => f.id === AppState.activeFrameId);
             if(frame && frame.svgOutput) {
                 const textArea = document.createElement("textarea");
-                textArea.value = frame.svgOutput;
+                textArea.value = frame.svgOutput; // the exact XML requested
                 document.body.appendChild(textArea);
                 textArea.select();
                 try {
                     document.execCommand('copy');
-                    showModal("Success", "SVG vector code copied to clipboard!");
+                    showModal("Success", "Pure Centerline SVG code copied to clipboard!");
                 } catch (err) {
                     showModal("Error", "Failed to copy to clipboard.");
                 }
@@ -712,13 +736,145 @@
             }
         });
 
-        // --- Core Engine: Gemini + ImageTracer ---
+        // --- Centerline Engine: Skeletonization (Zhang-Suen) + RDP ---
+        
+        function pointLineDistance(p, p1, p2) {
+            let num = Math.abs((p2.y - p1.y)*p.x - (p2.x - p1.x)*p.y + p2.x*p1.y - p2.y*p1.x);
+            let den = Math.sqrt(Math.pow(p2.y - p1.y, 2) + Math.pow(p2.x - p1.x, 2));
+            if (den === 0) return Math.sqrt(Math.pow(p.x - p1.x, 2) + Math.pow(p.y - p1.y, 2));
+            return num / den;
+        }
+
+        function rdp(points, epsilon) {
+            if(points.length < 3) return points;
+            let maxDist = 0;
+            let index = 0;
+            let end = points.length - 1;
+            for(let i=1; i<end; i++) {
+                let d = pointLineDistance(points[i], points[0], points[end]);
+                if(d > maxDist) { maxDist = d; index = i; }
+            }
+            if(maxDist > epsilon) {
+                let left = rdp(points.slice(0, index+1), epsilon);
+                let right = rdp(points.slice(index), epsilon);
+                return left.slice(0, left.length-1).concat(right);
+            } else {
+                return [points[0], points[end]];
+            }
+        }
+
+        async function extractCenterlinePaths(base64Image, frameObj) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const w = img.width;
+                    const h = img.height;
+                    frameObj.canvasWidth = w;
+                    frameObj.canvasHeight = h;
+                    
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(img, 0, 0);
+                    
+                    try {
+                        const imgData = ctx.getImageData(0, 0, w, h);
+                        const data = imgData.data;
+                        const threshold = parseInt(AppState.settings.threshold);
+                        let grid = new Uint8Array(w * h);
+                        
+                        // 1. Threshold to Binary Matrix (1 = black line, 0 = white bg)
+                        for (let i = 0; i < w * h; i++) {
+                            let r = data[i*4], g = data[i*4+1], b = data[i*4+2], a = data[i*4+3];
+                            let lum = 0.299*r + 0.587*g + 0.114*b;
+                            grid[i] = (lum < threshold && a > 128) ? 1 : 0;
+                        }
+                        
+                        // 2. Zhang-Suen Morphological Skeletonization
+                        let marker = new Uint8Array(w * h);
+                        let hasChanged;
+                        do {
+                            hasChanged = false;
+                            // Step 1
+                            for(let y=1; y<h-1; y++) {
+                                for(let x=1; x<w-1; x++) {
+                                    if(grid[y*w+x] === 0) continue;
+                                    let p2 = grid[(y-1)*w+x], p3 = grid[(y-1)*w+(x+1)], p4 = grid[y*w+(x+1)], p5 = grid[(y+1)*w+(x+1)];
+                                    let p6 = grid[(y+1)*w+x], p7 = grid[(y+1)*w+(x-1)], p8 = grid[y*w+(x-1)], p9 = grid[(y-1)*w+(x-1)];
+                                    
+                                    let A = (p2==0&&p3==1?1:0) + (p3==0&&p4==1?1:0) + (p4==0&&p5==1?1:0) + (p5==0&&p6==1?1:0) + 
+                                            (p6==0&&p7==1?1:0) + (p7==0&&p8==1?1:0) + (p8==0&&p9==1?1:0) + (p9==0&&p2==1?1:0);
+                                    let B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+                                    if(A === 1 && (B >= 2 && B <= 6) && (p2 * p4 * p6 === 0) && (p4 * p6 * p8 === 0)) {
+                                        marker[y*w+x] = 1; hasChanged = true;
+                                    }
+                                }
+                            }
+                            for(let i=0; i<w*h; i++) if(marker[i]) { grid[i] = 0; marker[i] = 0; }
+                            
+                            // Step 2
+                            for(let y=1; y<h-1; y++) {
+                                for(let x=1; x<w-1; x++) {
+                                    if(grid[y*w+x] === 0) continue;
+                                    let p2 = grid[(y-1)*w+x], p3 = grid[(y-1)*w+(x+1)], p4 = grid[y*w+(x+1)], p5 = grid[(y+1)*w+(x+1)];
+                                    let p6 = grid[(y+1)*w+x], p7 = grid[(y+1)*w+(x-1)], p8 = grid[y*w+(x-1)], p9 = grid[(y-1)*w+(x-1)];
+                                    
+                                    let A = (p2==0&&p3==1?1:0) + (p3==0&&p4==1?1:0) + (p4==0&&p5==1?1:0) + (p5==0&&p6==1?1:0) + 
+                                            (p6==0&&p7==1?1:0) + (p7==0&&p8==1?1:0) + (p8==0&&p9==1?1:0) + (p9==0&&p2==1?1:0);
+                                    let B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+                                    if(A === 1 && (B >= 2 && B <= 6) && (p2 * p4 * p8 === 0) && (p2 * p6 * p8 === 0)) {
+                                        marker[y*w+x] = 1; hasChanged = true;
+                                    }
+                                }
+                            }
+                            for(let i=0; i<w*h; i++) if(marker[i]) { grid[i] = 0; marker[i] = 0; }
+                        } while(hasChanged);
+
+                        // 3. Extract Linear Paths from Skeleton Grid
+                        let paths = [];
+                        let visited = new Uint8Array(w * h);
+                        for(let y=1; y<h-1; y++) {
+                            for(let x=1; x<w-1; x++) {
+                                if(grid[y*w+x] === 1 && !visited[y*w+x]) {
+                                    let path = [];
+                                    let cx = x, cy = y;
+                                    while(true) {
+                                        path.push({x: cx, y: cy});
+                                        visited[cy*w+cx] = 1;
+                                        let nx = -1, ny = -1;
+                                        for(let dy=-1; dy<=1; dy++) {
+                                            for(let dx=-1; dx<=1; dx++) {
+                                                if(dx===0 && dy===0) continue;
+                                                let ty = cy+dy, tx = cx+dx;
+                                                if(grid[ty*w+tx] === 1 && !visited[ty*w+tx]) {
+                                                    nx = tx; ny = ty; break;
+                                                }
+                                            }
+                                            if(nx !== -1) break;
+                                        }
+                                        if(nx !== -1) { cx = nx; cy = ny; } else { break; }
+                                    }
+                                    if(path.length > 1) paths.push(path);
+                                }
+                            }
+                        }
+                        resolve(paths);
+                    } catch(e) { 
+                        reject(e);
+                    }
+                };
+                img.onerror = reject;
+                img.src = base64Image;
+            });
+        }
+
+        // --- Core Application Logic ---
         
         async function processFrame(frame) {
             frame.status = 'processing';
             if(AppState.activeFrameId === frame.id) {
                 elements.canvasLoading.style.display = 'flex';
-                elements.loadingText.innerText = AppState.apiKey ? "Generating AI Raster..." : "Tracing Rough Frame...";
+                elements.loadingText.innerText = AppState.apiKey ? "Generating AI Raster..." : "Skeletonizing Centerline...";
                 updateCanvasView();
             }
             renderTimeline();
@@ -728,11 +884,9 @@
                     throw new Error("NO_API_KEY");
                 }
 
-                // 1. RASTER GENERATION (Gemini API: gemini-3.1-flash-image-preview)
                 const targetMime = getMimeType(frame.base64Rough);
                 const targetData = getBase64DataOnly(frame.base64Rough);
 
-                // Build Prompt Payload with Multiple Pairs
                 const promptParts = [
                     { text: "You are an expert 2D animation cleanup engine. Convert the 'Target Rough Sketch' into a perfectly clean, black and white line drawing. Output MUST be pure black lines on a white background. No grayscale, no shading. Adhere strictly to the line weight, aesthetic, and style demonstrated in the provided 'Sketch & Finished' examples." }
                 ];
@@ -774,7 +928,6 @@
                 
                 if(!response.ok) {
                     const errMsg = result.error?.message || "API Error";
-                    // Catch the specific 0-limit quota error for free tier image generation
                     if (errMsg.includes("limit: 0") || errMsg.includes("Quota exceeded")) {
                         throw new Error("QUOTA_ERROR|" + errMsg);
                     }
@@ -786,16 +939,13 @@
                 
                 const aiRasterBase64 = `data:${aiPart.inlineData.mimeType};base64,${aiPart.inlineData.data}`;
 
-                // Update UI for step 2
                 if(AppState.activeFrameId === frame.id) {
-                    elements.loadingText.innerText = "Tracing to Vector SVG...";
+                    elements.loadingText.innerText = "Extracting Mathematical Centerline...";
                 }
 
-                // 2. VECTORIZATION (ImageTracer.js simulating server-side vector engine)
-                let svgCode = await rasterToVector(aiRasterBase64);
-                svgCode = applyThicknessToSvgString(svgCode);
-                
-                frame.svgOutput = svgCode;
+                frame.rawPaths = await extractCenterlinePaths(aiRasterBase64, frame);
+                const svgResult = generateSvgString(frame);
+                frame.svgOutput = svgResult.xml;
                 frame.status = 'done';
 
             } catch (error) {
@@ -804,15 +954,14 @@
                     AppState.apiFailedFlag = true;
                 }
                 
-                // FALLBACK: Always vectorize the rough frame if AI fails or key is missing
                 if(AppState.activeFrameId === frame.id) {
-                    elements.loadingText.innerText = "Fallback Vector Tracing...";
+                    elements.loadingText.innerText = "Mathematical Centerline Extraction (Fallback)...";
                 }
                 try {
-                    let svgCode = await rasterToVector(frame.base64Rough);
-                    svgCode = applyThicknessToSvgString(svgCode);
-                    frame.svgOutput = svgCode;
-                    frame.status = 'done'; // Mark as done since we successfully traced the fallback
+                    frame.rawPaths = await extractCenterlinePaths(frame.base64Rough, frame);
+                    const svgResult = generateSvgString(frame);
+                    frame.svgOutput = svgResult.xml;
+                    frame.status = 'done'; 
                 } catch(traceErr) {
                     console.warn("Fallback trace error:", traceErr.message);
                     frame.status = 'error';
@@ -826,32 +975,6 @@
             renderTimeline();
         }
 
-        // Wrapping ImageTracerJS in a promise
-        function rasterToVector(base64Image) {
-            return new Promise((resolve) => {
-                const simplifyTol = (AppState.settings.smoothing / 100) * 2; 
-                
-                const options = {
-                    corsenabled: false,
-                    ltres: 0.1, qtres: 0.1, pathomit: 8, colorsampling: 0, 
-                    numberofcolors: 2, mincolorratio: 0, colorquantcycles: 1, 
-                    scale: 1, simplifytolerance: simplifyTol, roundcoords: 2, 
-                    lcpr: 0, qcpr: 0, desc: 1, viewbox: 1, blurradius: 0, blurdelta: 20
-                };
-
-                ImageTracer.imageToSVG(
-                    base64Image,
-                    function(svgstr){
-                        let cleanSvg = svgstr.replace('<svg ', '<svg preserveAspectRatio="xMidYMid meet" ');
-                        cleanSvg = cleanSvg.replace(/(<svg[^>]*>)/, '$1\n<rect width="100%" height="100%" fill="#ffffff"/>');
-                        resolve(cleanSvg);
-                    },
-                    options
-                );
-            });
-        }
-
-        // --- Queue & Rate Limiting ---
         async function runQueue() {
             if(AppState.isProcessing) return;
             
@@ -869,7 +992,6 @@
             elements.btnProcessQueue.classList.replace('bg-brand-600', 'bg-brand-800');
             elements.btnProcessQueue.classList.replace('hover:bg-brand-500', 'hover:bg-brand-800');
 
-            // 6500ms delay to respect 10 RPM rate limit safely (Free Tier limit)
             const RATE_LIMIT_DELAY_MS = 6500;
 
             for (let i = 0; i < pendingFrames.length; i++) {
