@@ -642,7 +642,7 @@
                 if (simplified.length === 2) {
                     d += ` L${simplified[1].x.toFixed(2)},${simplified[1].y.toFixed(2)}`;
                 } else {
-                    const tension = 0.25; 
+                    const tension = 0.2; 
                     const cornerThreshold = 0.8; // ~45 degrees. Turn angles greater than this will remain sharp.
                     
                     for (let i = 0; i < simplified.length - 1; i++) {
@@ -661,18 +661,11 @@
                             isSharpCorner = true;
                         }
                         
-                        // Empirical reference detection: 
-                        // The RDP function now attaches `curveError` representing the exact maximum 
-                        // deviation of the original reference pixels from this mathematical segment.
-                        // If the original pixels deviated by 0.75px or less, it was fundamentally 
-                        // drawn as a straight line in the reference (accounting for raster aliasing).
-                        let isStraightReference = (p2.curveError !== undefined && p2.curveError <= 0.75);
-
-                        // If it's a sharp corner OR the reference dictates a straight line, draw straight (L)
-                        if (isSharpCorner || isStraightReference) {
+                        // If a sharp corner is detected, break the curve and use a straight line
+                        if (isSharpCorner) {
                             d += ` L${p2.x.toFixed(2)},${p2.y.toFixed(2)}`;
                         } else {
-                            // Otherwise, it empirically deviated enough to be a curve, so apply cubic bezier (C)
+                            // Otherwise, apply smooth cubic bezier interpolation
                             const cp1x = p1.x + (p2.x - p0.x) * tension;
                             const cp1y = p1.y + (p2.y - p0.y) * tension;
                             const cp2x = p2.x - (p3.x - p1.x) * tension;
@@ -743,7 +736,7 @@
             }
         });
 
-        // --- Centerline Engine: Skeletonization (Zhang-Suen) + Modified RDP ---
+        // --- Centerline Engine: Skeletonization (Zhang-Suen) + RDP ---
         
         function pointLineDistance(p, p1, p2) {
             let num = Math.abs((p2.y - p1.y)*p.x - (p2.x - p1.x)*p.y + p2.x*p1.y - p2.y*p1.x);
@@ -752,31 +745,21 @@
             return num / den;
         }
 
-        // Empirically modified RDP: Calculates and attaches the maximum original pixel 
-        // deviation (curveError) to the returning nodes for accurate line vs curve discrimination.
         function rdp(points, epsilon) {
-            if(points.length < 3) {
-                return points.map(p => ({x: p.x, y: p.y, curveError: 0}));
-            }
-            
+            if(points.length < 3) return points;
             let maxDist = 0;
             let index = 0;
             let end = points.length - 1;
-            
             for(let i=1; i<end; i++) {
                 let d = pointLineDistance(points[i], points[0], points[end]);
                 if(d > maxDist) { maxDist = d; index = i; }
             }
-            
             if(maxDist > epsilon) {
                 let left = rdp(points.slice(0, index+1), epsilon);
                 let right = rdp(points.slice(index), epsilon);
                 return left.slice(0, left.length-1).concat(right);
             } else {
-                return [
-                    {x: points[0].x, y: points[0].y, curveError: 0}, 
-                    {x: points[end].x, y: points[end].y, curveError: maxDist}
-                ];
+                return [points[0], points[end]];
             }
         }
 
