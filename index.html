@@ -198,9 +198,14 @@
                 <div class="flex-1 panel rounded-lg flex flex-col overflow-hidden relative border-2 border-brand-500/20">
                     <div class="panel-header px-4 py-2 flex justify-between items-center bg-brand-500/10 border-b-brand-500/20">
                         <span class="font-bold text-brand-700 dark:text-brand-400">Pure Line Vector (Centerline)</span>
-                        <button id="btn-copy-svg" class="text-brand-600 dark:text-brand-400 hover:text-brand-500 transition flex items-center gap-1 text-[10px] uppercase font-bold" title="Copy SVG Code">
-                            <i class="ph ph-copy text-sm"></i> Copy XML SVG
-                        </button>
+                        <div class="flex gap-2">
+                            <button id="btn-download-png" class="text-brand-600 dark:text-brand-400 hover:text-brand-500 transition flex items-center gap-1 text-[10px] uppercase font-bold" title="Download PNG">
+                                <i class="ph ph-download-simple text-sm"></i> Download PNG
+                            </button>
+                            <button id="btn-copy-svg" class="text-brand-600 dark:text-brand-400 hover:text-brand-500 transition flex items-center gap-1 text-[10px] uppercase font-bold" title="Copy SVG Code">
+                                <i class="ph ph-copy text-sm"></i> Copy XML SVG
+                            </button>
+                        </div>
                     </div>
                     <div class="flex-1 relative flex items-center justify-center overflow-hidden p-4 pattern-checkerboard bg-white">
                         <div id="active-svg-container" class="svg-container w-full h-full flex items-center justify-center drop-shadow-lg">
@@ -323,6 +328,7 @@
             canvasLoading: document.getElementById('canvas-loading'),
             loadingText: document.getElementById('loading-text'),
             btnCopySvg: document.getElementById('btn-copy-svg'),
+            btnDownloadPng: document.getElementById('btn-download-png'),
 
             inputSmoothing: document.getElementById('input-smoothing'),
             valSmoothing: document.getElementById('val-smoothing'),
@@ -761,6 +767,53 @@
                 document.body.removeChild(textArea);
             } else {
                 showModal("Hold Up", "No SVG generated for this frame yet. Run the batch queue first.");
+            }
+        });
+
+        elements.btnDownloadPng.addEventListener('click', () => {
+            const frame = AppState.frames.find(f => f.id === AppState.activeFrameId);
+            if(frame && frame.svgOutput) {
+                // Convert SVG string to a Blob URL
+                const svgBlob = new Blob([frame.svgOutput], { type: 'image/svg+xml;charset=utf-8' });
+                const svgUrl = URL.createObjectURL(svgBlob);
+                
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = frame.canvasWidth || 800;
+                    canvas.height = frame.canvasHeight || 600;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Draw a white background in case of transparency
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Draw the SVG image onto the canvas
+                    ctx.drawImage(img, 0, 0);
+                    
+                    // Export as PNG and trigger download
+                    const pngUrl = canvas.toDataURL('image/png');
+                    const a = document.createElement('a');
+                    a.href = pngUrl;
+                    
+                    // Format filename (e.g., sketch.png -> sketch_clean.png)
+                    const baseName = (frame.name || 'frame').replace(/\.[^/.]+$/, "");
+                    a.download = `${baseName}_clean.png`;
+                    
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    
+                    // Cleanup
+                    URL.revokeObjectURL(svgUrl);
+                };
+                img.onerror = () => {
+                    showModal("Error", "Failed to render PNG from SVG data.");
+                    URL.revokeObjectURL(svgUrl);
+                };
+                img.src = svgUrl;
+            } else {
+                showModal("Hold Up", "No output generated for this frame yet. Run the batch queue first.");
             }
         });
 
