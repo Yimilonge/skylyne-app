@@ -969,7 +969,7 @@
                 const targetData = getBase64DataOnly(frame.base64Rough);
 
                 const promptParts = [
-                    { text: "You are an expert 2D animation cleanup engine. Convert the 'Target Rough Sketch' into a perfectly clean, black and white line drawing. Output MUST be pure black lines on a white background. No grayscale, no shading. Adhere strictly to the line weight, aesthetic, and style demonstrated in the provided 'Sketch & Finished' examples." }
+                    { text: "You are a strict, precise 2D animation cleanup engine. Your ONLY task is to trace the target rough sketch.\n\nCRITICAL RULES:\n1. MATCH STYLE EXACTLY: Adhere strictly to the line weight, ink style, and overall aesthetic demonstrated in the 'Clean Reference' examples.\n2. NO HALLUCINATIONS: Do NOT add, invent, or hallucinate any details, features, patterns, or objects that are not explicitly present in the target sketch.\n3. EXACT PROPORTIONS: Trace the target sketch exactly as drawn. Maintain exact proportions, placement, and character volumes.\n4. FORMAT: Output MUST be pure solid black lines on a pure solid white background. No shading, no sketch lines, no grayscale gradients." }
                 ];
 
                 let validPairsCount = 0;
@@ -979,7 +979,7 @@
                         promptParts.push({ text: `\n--- Context Example ${validPairsCount} ---` });
                         promptParts.push({ text: "\nRough Sketch:" });
                         promptParts.push({ inlineData: { mimeType: getMimeType(pair.sketch), data: getBase64DataOnly(pair.sketch) } });
-                        promptParts.push({ text: "\nFinished Clean Result:" });
+                        promptParts.push({ text: "\nClean Reference (Target Style):" });
                         promptParts.push({ inlineData: { mimeType: getMimeType(pair.clean), data: getBase64DataOnly(pair.clean) } });
                     }
                 });
@@ -988,13 +988,19 @@
                     throw new Error("Missing Context. Please provide at least one complete Sketch/Clean pair.");
                 }
 
-                promptParts.push({ text: "\n--- Target Execution ---" });
-                promptParts.push({ text: "\nTarget Rough Sketch (Please clean this up):" });
+                promptParts.push({ text: "\n--- TARGET TASK ---" });
+                promptParts.push({ text: "\nTarget Rough Sketch to Clean:" });
                 promptParts.push({ inlineData: { mimeType: targetMime, data: targetData } });
+                promptParts.push({ text: "\nGenerate the final Clean Reference for this Target Rough Sketch following the CRITICAL RULES exactly." });
 
                 const payload = {
                     contents: [{ role: "user", parts: promptParts }],
-                    generationConfig: { responseModalities: ['IMAGE'] }
+                    generationConfig: { 
+                        responseModalities: ['IMAGE'],
+                        temperature: 0.0,
+                        topP: 0.1,
+                        topK: 1
+                    }
                 };
 
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image-preview:generateContent?key=${AppState.apiKey}`;
